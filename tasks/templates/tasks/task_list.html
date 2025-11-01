@@ -1,0 +1,51 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Liste des tâches{% endblock %}
+
+{% block content %}
+<div class="task-list-header">
+    <h2>Mes Tâches</h2>
+    <p class="task-count">Total: {{ tasks.count }} tâche{{ tasks.count|pluralize }}</p>
+</div>
+
+{% if tasks %}
+    <div class="tasks-container">
+        {% for task in tasks %}
+        <div class="task-card {% if task.is_done %}task-done{% endif %}">
+            <div class="task-header">
+                <div class="task-title-row">
+                    <form action="{% url 'task_toggle_done' task.pk %}" method="post" class="checkbox-form">
+                        {% csrf_token %}
+                        <input type="checkbox" id="task-{{ task.pk }}" class="task-checkbox" {% if task.is_done %}checked{% endif %} onchange="this.form.submit()">
+                        <label for="task-{{ task.pk }}"></label>
+                    </form>
+                    <h3>{{ task.title }}</h3>
+                </div>
+                <div class="task-actions">
+                    <a href="{% url 'task_update' task.pk %}" class="btn-icon" title="Modifier">Modifier</a>
+                    <a href="{% url 'task_delete' task.pk %}" class="btn-icon btn-danger" title="Supprimer">Supprimer</a>
+                </div>
+            </div>
+            
+            {% if task.description %}
+            <p class="task-description">{{ task.description }}</p>
+            {% endif %}
+            
+            <div class="task-footer">
+                {% if task.deadline %}
+                <span class="task-deadline">
+                    Deadline: {{ task.deadline|date:"d/m/Y H:i" }}
+                </span>
+                {% endif %}
+                <span class="task-date">Créée le {{ task.created_at|date:"d/m/Y" }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <p>Aucune tâche pour le moment!</p>
+        <a href="{% url 'task_create' %}" class="btn-primary">Créer votre première tâche</a>
+    </div>
+{% endif %}
+{% endblock %}
