@@ -1,38 +1,56 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import login, authenticate
-from django.contrib.auth.forms import UserCreationForm, AuthenticationForm, PasswordChangeForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, PasswordChangeView as DjangoPasswordChangeView, PasswordChangeDoneView as DjangoPasswordChangeDoneView
 from django.views import View
 from django.urls import reverse_lazy
 from .models import Task
-from django.utils import timezone
+from .forms import CustomUserCreationForm
+
 
 class RegisterView(View):
     def get(self, request):
-        form = UserCreationForm()
+        if request.user.is_authenticated:
+            return redirect('task_list')
+        form = CustomUserCreationForm()
         return render(request, 'registration/register.html', {'form': form})
     
     def post(self, request):
-        form = UserCreationForm(request.POST)
+        if request.user.is_authenticated:
+            return redirect('task_list')
+        
+        form = CustomUserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
             username = form.cleaned_data.get('username')
             password = form.cleaned_data.get('password1')
+            # Authenticate and login the user
             user = authenticate(username=username, password=password)
-            login(request, user)
-            messages.success(request, 'Compte créé avec succès!')
-            return redirect('task_list')
+            if user is not None:
+                login(request, user)
+                messages.success(request, 'Compte créé avec succès!')
+                return redirect('task_list')
         return render(request, 'registration/register.html', {'form': form})
 
 class UserLoginView(LoginView):
     template_name = 'registration/login.html'
     redirect_authenticated_user = True
     
+    def get_success_url(self):
+        next_url = self.request.GET.get('next') or self.request.POST.get('next')
+        if next_url:
+            return next_url
+        return reverse_lazy('task_list')
+    
     def form_valid(self, form):
         messages.success(self.request, 'Connexion réussie!')
         return super().form_valid(form)
+    
+    def form_invalid(self, form):
+        messages.error(self.request, 'Nom d\'utilisateur ou mot de passe incorrect.')
+        return super().form_invalid(form)
 
 class PasswordChangeView(DjangoPasswordChangeView):
     template_name = 'registration/password_change.html'
